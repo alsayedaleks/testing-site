@@ -1,0 +1,10 @@
+{
+  "name": "licarno-preview",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // run_worker_first must stay true: it is what keeps files behind the password
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
+}

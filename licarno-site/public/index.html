@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Licarno site prototype</title>
+<meta name="claude:search" content="Clickable prototype of a complete medical equipment shop website in Ukrainian, together with its admin panel. A visitor browses categories, opens devices, downloads PDF catalogues, compares up to three models, fills a cart, sends requests, and asks an AI assistant in a chat window that also has a call-back form. A switch at the top opens the admin panel, a simple website builder where staff edit every page, add devices, photos, catalogues and articles, and answer client requests; the changes show on the site at once. White pages with orange and charcoal.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="assistant.css">
+<style>html,body{margin:0;background:#fff}body{overflow-x:clip}html{scroll-padding-top:90px}[hidden]{display:none!important}</style>
+</head><body>
+<div id="strip"><div role="group" aria-label="Частина прототипу"><a href="#home" id="to-site">Сайт</a><a href="#admin" id="to-admin">Адмін-панель</a></div><span>Прототип. <i>Пунктир</i> позначає дані, які додасть Licarno. Моделі «зразок» вигадані.</span></div>
+<div id="site" class="site"></div>
+<div id="adm" hidden><div id="adm-in"></div><dialog id="adlg" aria-labelledby="dlgt"></dialog><div id="atoast" role="status" aria-live="polite"></div><input type="file" id="pick" hidden aria-label="Файл"></div>
+<div id="bot" hidden></div>
+<div id="stoast" role="status" aria-live="polite"></div>
+<dialog id="sdlg" aria-labelledby="sdt"><div class="sdh"><h2 id="sdt"></h2><button id="sdx">Закрити</button></div><div id="spages"></div><button id="sds">Завантажити PDF</button></dialog>
+<script src="pdf-images.js"></script><script src="core.js"></script><script src="pdf.js"></script><script src="site.js"></script><script src="assistant.js"></script><script src="admin.js"></script>
+<script>
+{
+  // One address for both parts: #admin… opens the panel, anything else is a page of the site
+  let lastSite = 'home';
+  const route = () => { const a = /^#admin(-|$)/.test(location.hash);
+    for (const [id, on] of [['#to-site', !a], ['#to-admin', a]]) on ? $(id).setAttribute('aria-current', 'true') : $(id).removeAttribute('aria-current');
+    if (!a) lastSite = location.hash.slice(1) || 'home'; $('#to-site').href = '#' + lastSite;
+    if ($('#sdlg').open) $('#sdlg').close();
+    $('#site').hidden = a; $('#adm').hidden = !a;
+    if (a) { Site.hide(); Bot.hide(); Admin.show(); } else { Admin.hide(); Site.show(); Bot.show(); } };
+  addEventListener('hashchange', route);
+  // A new version of the page keeps what the visitor has typed
+  const hot = window.claude?.hot, start = d => { Site.restore(d); Bot.restore(d?.bot); route(); };
+  hot?.snapshot?.(() => ({ ...Site.snap(), bot: Bot.snap() })); hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body></html>
