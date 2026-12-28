@@ -7,7 +7,7 @@ window.Site = (() => {
   const tidy = () => { VIS.cmp = VIS.cmp.filter(id => prod(id)?.status === 'live'); for (const id in VIS.cart) if (prod(id)?.status !== 'live' || !priced(prod(id))) delete VIS.cart[id]; };
   const keep = () => { try { localStorage.setItem(VKEY, JSON.stringify({ cart: VIS.cart, cmp: VIS.cmp, got })); } catch {} };
   let tt; const toast = m => { const t = $('#stoast'); t.textContent = m; clearTimeout(tt); tt = setTimeout(() => t.textContent = '', 5000); };
-  const here = () => decodeURIComponent(location.hash.slice(1)) || 'home';
+  const here = () => { try { return decodeURIComponent(location.hash.slice(1)) || 'home'; } catch { return 'not-found'; } };
   const nav = h => { if (here() === h) draw(true); else location.hash = h; };
 
   /* files */
@@ -24,7 +24,7 @@ window.Site = (() => {
     ${t && subs(t).length ? `<div class="chips sub" role="group" aria-label="Тип">${chip('cat-' + t.id, 'Усі типи', t === cat)}${subs(t).map(c => chip('cat-' + c.id, c.n, c === cat)).join('')}</div>` : ''}
     ${L.length ? `<div class="hd bar"><p>${L.length} ${plural(L.length, 'модель', 'моделі', 'моделей')}</p><label>Порядок <select id="sort"><option value="">Спершу нові</option><option value="up" ${sort === 'up' ? 'selected' : ''}>Спершу дешевші</option><option value="down" ${sort === 'down' ? 'selected' : ''}>Спершу дорожчі</option></select></label></div><div class="grid">${S2.map(card).join('')}</div>`
       : empty('Підберемо під ваш запит', 'Розкажіть, що потрібно вашому закладу, і фахівець запропонує моделі.', '<a class="btn main" href="#request">Залишити запит</a><a class="btn line" href="#catalog">Усе обладнання</a>')}</div>`; };
-  const thanks = (h, p) => `<div class="wrap">${empty(h, p, `<a class="btn main" href="#catalog">До каталогу</a>`)}<div class="ctr">${protoNote()}<a class="txt" href="#admin-requests">Подивитися, як її бачить працівник</a></div></div>`;
+  const thanks = (h, p) => `<div class="wrap">${empty(h, p, `<a class="btn main" href="#catalog">До каталогу</a>`)}</div>`;
   const groups = () => { const g = {}; for (const id of VIS.cmp) { const d = prod(id); (g[d.cat] ||= []).push(d); } return g; };
   const rowsOf = L => { const ks = []; for (const d of L) for (const s of d.specs) if (s.k && !ks.includes(s.k)) ks.push(s.k); return ks.map(k => { const v = L.map(d => d.specs.find(s => s.k === k)?.v || ''); return { k, v, diff: new Set(v.filter(Boolean)).size > 1 }; }); };
   const auto = {
@@ -43,7 +43,7 @@ window.Site = (() => {
   };
   const phead = (title, text, crumb = '') => `<section class="s-phead"><svg class="pipe" viewBox="0 0 520 300" aria-hidden="true"><path d="M150 -40V110a90 90 0 0 0 90 90H560" fill="none" stroke="currentColor" stroke-width="62"/></svg><div class="wrap">${crumb}<h1>${esc(title)}</h1>${text ? `<p>${rich(text)}</p>` : ''}</div></section>`;
   const body = h => {
-    if (h === 'done' && last) return phead(last.title, last.text) + `<section class="s-live">${last.file ? `<div class="wrap"><div class="empty">${doc(last.d, last.f)}<a class="btn line" href="#item-${last.d.id}">Повернутися до пристрою</a></div><div class="ctr">${protoNote()}<a class="txt" href="#admin-requests">Подивитися, як її бачить працівник</a></div></div>` : thanks('Що далі', 'Наш фахівець зателефонує за номером, який ви залишили.')}</section>`;
+    if (h === 'done' && last) return phead(last.title, last.text) + `<section class="s-live">${last.file ? `<div class="wrap"><div class="empty">${doc(last.d, last.f)}<a class="btn line" href="#item-${last.d.id}">Повернутися до пристрою</a></div></div>` : thanks('Що далі', 'Наш фахівець зателефонує за номером, який ви залишили.')}</section>`;
     if (h.startsWith('item-')) { const d = prod(h.slice(5)); if (d?.status === 'live') return devPage(d, { doc, photo }); }
     if (h.startsWith('cat-')) { const c = S.cats.find(x => x.id === h.slice(4)); if (c) return phead(c.n, c.sub, `<p class="crumb"><a href="#catalog">Каталог</a>${c.parent ? ` / <a href="#cat-${c.parent}">${esc(topCat(c).n)}</a>` : ''}</p>`) + `<section class="s-live">${listing(inCat(c), c)}</section>`; }
     const p = pageById(h);
@@ -55,7 +55,7 @@ window.Site = (() => {
   const draw = top => { const h = here(), pg = h === 'home' ? '' : h; tidy();
     const n = VIS.cmp.length;
     root.innerHTML = hdr(pg) + `<main tabindex="-1">${body(h)}</main>` + ftr() + (n && !['compare', 'cart', 'request', 'done'].includes(h) ? `<div class="tray"><div class="wrap"><p>У порівнянні: <b>${n} ${plural(n, 'модель', 'моделі', 'моделей')}</b></p><button class="txt" data-clearall>Очистити</button><a class="btn main" href="#compare">Порівняти</a></div></div>` : '');
-    document.title = 'Licarno site prototype';
+    document.title = h === 'home' ? 'Licarno, медичне обладнання' : (titleOf(h) || 'Licarno') + ' | Licarno';
     if (top) { scrollTo(0, 0); $('main', root).focus({ preventScroll: true }); } };
   const focus = s => $(s, root)?.focus({ preventScroll: true });
 
@@ -71,16 +71,16 @@ window.Site = (() => {
     compare: L => [async p => { let y = p.text('Порівняння обладнання', p.M, p.y, 46, { w: 600 }); y = p.text(L[0].cat, p.M, y, 27, { c: '#5d6466' }) + 20; const x0 = 380, w = (p.W - p.M - x0) / L.length; let e = y;
       for (let n = 0; n < L.length; n++) { if (L[n].photos[0]) await p.pic(L[n].photos[0].src, x0 + n * w, y, w - 24, 190); let z = p.text(L[n].name, x0 + n * w, y + 200, 23, { w: 600, max: w - 24 }); z = p.text(money(L[n]), x0 + n * w, z + 4, 23, { max: w - 24 }); e = Math.max(e, z); } y = e + 20;
       for (const r of rowsOf(L)) { const run = () => Math.max(p.text(r.k, p.M + 10, y + 8, 21, { max: x0 - p.M - 30, c: '#4b5254' }), ...r.v.map((q, n) => p.text(q || TODO, x0 + n * w, y + 8, 21, { w: q ? 600 : 400, max: w - 24, c: q ? '#1c2122' : '#b14a0b' }))), end = run() + 8; if (r.diff) { p.rect(p.M, y + 1, p.W - 2 * p.M, end - y - 1, '#fbe3d2'); run(); } y = end; p.rect(p.M, y, p.W - 2 * p.M, 2, '#d9dddd'); } }] };
-  const job = (id, fid) => { const d = prod(id), f = d.docs.find(x => x.id === fid); return { title: f.title, name: f.gen ? `licarno-${d.id}-${f.gen}.pdf` : f.n, up: UPLOADS[f.id], pages: () => GEN[f.gen || 'catalogue'](d) }; };
+  const job = (id, fid) => { const d = prod(id), f = d.docs.find(x => x.id === fid); return { title: f.title, name: f.gen ? `licarno-${d.id}-${f.gen}.pdf` : f.n, up: f.gen ? null : () => Store.file(d.id, f.id, got[d.id + ':' + f.id]), pages: () => GEN[f.gen || 'catalogue'](d) }; };
   const cmpJob = () => ({ title: 'Порівняння', name: 'licarno-porivniannia.pdf', pages: () => GEN.compare(groups()[active]) });
   const inClaude = !!window.claude?.use, dlP = inClaude ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
   let cur;
   const download = async (j, b) => { const old = b.textContent; b.disabled = true; b.textContent = 'Готуємо PDF…';
-    try { const blob = j.up || Pdf.file(await Pdf.pages(j.pages())), d = await Promise.race([dlP, new Promise(r => setTimeout(r, 15000, null))]);
+    try { const blob = j.up ? await j.up() : Pdf.file(await Pdf.pages(j.pages())), d = await Promise.race([dlP, new Promise(r => setTimeout(r, 15000, null))]);
       if (d) { await d.save({ filename: j.name, data: blob }); toast('Файл передано на збереження: ' + j.name); }
       else if (!inClaude) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = j.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast('Файл завантажується: ' + j.name); }
       else toast('У цьому вікні зберегти файл не можна. Скористайтеся кнопкою «Переглянути».');
-    } catch (e) { toast(e?.code === 'declined' ? 'Завантаження скасовано.' : e?.code === 'rate_limited' ? 'Зачекайте кілька секунд і спробуйте ще раз.' : 'Не вдалося зберегти файл. Скористайтеся кнопкою «Переглянути».'); }
+    } catch (e) { toast(e?.code === 'file' ? e.error || 'Не вдалося завантажити файл. Спробуйте ще раз.' : e?.code === 'declined' ? 'Завантаження скасовано.' : e?.code === 'rate_limited' ? 'Зачекайте кілька секунд і спробуйте ще раз.' : 'Не вдалося зберегти файл. Скористайтеся кнопкою «Переглянути».'); }
     b.disabled = false; b.textContent = old; };
   const preview = async j => { cur = j; $('#sdt').textContent = j.title; $('#spages').textContent = 'Готуємо перегляд…'; $('#sdlg').showModal(); try { const u = await Pdf.pages(j.pages()); if (cur === j) $('#spages').innerHTML = u.map((s, n) => `<img src="${s}" alt="${esc(j.title)}, сторінка ${n + 1}">`).join(''); } catch { $('#spages').textContent = 'Не вдалося підготувати перегляд.'; } };
   $('#sdx').onclick = () => $('#sdlg').close(); $('#sds').onclick = e => download(cur, e.currentTarget);
@@ -112,14 +112,17 @@ window.Site = (() => {
   root.addEventListener('input', e => { const t = e.target; if (t.id === 'q') { VIS.q = ''; suggest(t.value); } else if (t.closest('.lead')) VIS.F[t.name] = t.type === 'checkbox' ? t.checked : t.value; });
   root.addEventListener('change', e => { if (e.target.id === 'sort') { sort = e.target.value; draw(); focus('#sort'); } if (e.target.id === 'only') { only = e.target.checked; draw(); focus('#only'); } });
   root.addEventListener('keydown', e => { if (e.key === 'Escape') { if (VIS.menu) { VIS.menu = false; draw(); focus('[data-menu]'); } const s = $('.sug', root); if (s) s.hidden = true; } });
-  root.addEventListener('submit', e => { e.preventDefault(); const f = e.target;
+  root.addEventListener('submit', async e => { e.preventDefault(); const f = e.target;
     if (f.classList.contains('search')) { const q = $('#q').value.trim(); if (!q) return; VIS.q = q; VIS.menu = false; return here() === 'catalog' ? draw(true) : (location.hash = 'catalog'); }
-    const v = Object.fromEntries(new FormData(f)), kind = f.dataset.lead, base = { id: uid(), client: v.name.trim(), phone: v.phone.trim(), at: Date.now() };
-    if (kind === 'file' && gate) { const { d, f: x } = gate, ap = x.access === 'approve'; S.reqs.unshift({ ...base, file: `${x.title}, ${d.name}`, mode: x.access, st: ap ? 'wait' : 'auto' }); got[d.id + ':' + x.id] = base.id; last = { d, f: x, file: 1, title: ap ? 'Заявку отримано' : 'Файл відкрито', text: ap ? 'Фахівець перевірить заявку, і після схвалення файл відкриється на цій сторінці.' : 'Дякуємо! Файл можна завантажити просто зараз.' }; gate = null; }
-    else if (kind === 'order') { const ids = Object.keys(VIS.cart); S.leads.unshift({ ...base, kind, st: 'new', text: ids.map(id => `${prod(id).name} × ${VIS.cart[id]}`).join('; ') + '. Разом ' + fmt(ids.reduce((a, id) => a + num(prod(id)) * VIS.cart[id], 0)) }); VIS.cart = {}; last = { title: 'Дякуємо за замовлення', text: 'Менеджер зателефонує, щоб підтвердити замовлення та спосіб оплати.' }; }
-    else { S.leads.unshift({ ...base, kind, st: 'new', text: v.text || 'Без повідомлення' }); last = { title: 'Дякуємо за заявку', text: '' }; if (kind === 'question') { VIS.sent = true; VIS.F = {}; save(); return draw(); } }
-    VIS.F = {}; save(); keep(); nav('done'); });
+    const v = Object.fromEntries(new FormData(f)), kind = f.dataset.lead, g = kind === 'file' ? gate : null, err = $('.lerr', f), b = $('.btn', f); if (b.disabled) return;
+    err.textContent = !v.name.trim() ? 'Впишіть ім’я або назву закладу.' : v.phone.replace(/\D/g, '').length < 9 ? 'Перевірте номер: потрібно щонайменше 9 цифр.' : ''; if (err.textContent) return $(v.name.trim() ? '#lf-phone' : '#lf-name', f).focus();
+    b.disabled = true; let r;
+    try { r = await Store.lead({ kind, name: v.name, phone: v.phone, text: v.text, web: v.web, ...(g ? { p: g.d.id, d: g.f.id } : {}), ...(kind === 'order' ? { cart: VIS.cart } : {}) }); } catch (x) { b.disabled = false; err.textContent = x.error + ' Заявку не надіслано.'; return; }
+    if (g) { const { d, f: x } = g, ap = r.st === 'wait'; if (!Store.me) S.reqs.unshift({ id: r.id, st: r.st }); got[d.id + ':' + x.id] = r.id; last = { d, f: x, file: 1, title: ap ? 'Заявку отримано' : 'Файл відкрито', text: ap ? 'Фахівець перевірить заявку, і після схвалення файл відкриється на сторінці пристрою в цьому браузері.' : 'Дякуємо! Файл можна завантажити просто зараз.' }; gate = null; }
+    else if (kind === 'order') { VIS.cart = {}; last = { title: 'Дякуємо за замовлення', text: 'Менеджер зателефонує, щоб підтвердити замовлення та спосіб оплати.' }; }
+    else { last = { title: 'Дякуємо за заявку', text: '' }; if (kind === 'question') { VIS.sent = true; VIS.F = {}; return draw(); } }
+    VIS.F = {}; keep(); if (Store.me) await Store.load().catch(() => {}); nav('done'); });
   load();
-  return { compared: () => groups()[active] || [], compare(ids) { const c = prod(ids[0]).cat; VIS.cmp = VIS.cmp.filter(x => prod(x).cat !== c).concat(ids.slice(0, MAX)); active = c; only = false; keep(); nav('compare'); }, show() { if (!shown) { shown = true; } VIS.sent = false; VIS.menu = false; if (here() !== 'request') gate = null; if (here() !== 'catalog') VIS.q = ''; photo = 0; $('#stoast').textContent = ''; draw(true); }, hide() { shown = false; root.innerHTML = ''; VIS.menu = false; }, reset() { try { localStorage.removeItem(VKEY); } catch {} load(); keep(); },
+  return { async ready() { load(); await Store.access(Object.values(got)).catch(() => {}); }, compared: () => groups()[active] || [], compare(ids) { const c = prod(ids[0]).cat; VIS.cmp = VIS.cmp.filter(x => prod(x).cat !== c).concat(ids.slice(0, MAX)); active = c; only = false; keep(); nav('compare'); }, show() { if (!shown) { shown = true; } VIS.sent = false; VIS.menu = false; if (here() !== 'request') gate = null; if (here() !== 'catalog') VIS.q = ''; photo = 0; $('#stoast').textContent = ''; draw(true); }, hide() { shown = false; root.innerHTML = ''; VIS.menu = false; }, reset() { try { localStorage.removeItem(VKEY); } catch {} load(); keep(); },
     snap: () => ({ F: VIS.F, gate: gate && { d: gate.d.id, f: gate.f.id } }), restore(d) { if (d?.F) VIS.F = d.F; if (d?.gate && prod(d.gate.d)) { const p = prod(d.gate.d); gate = { d: p, f: p.docs.find(x => x.id === d.gate.f) }; } } };
 })();

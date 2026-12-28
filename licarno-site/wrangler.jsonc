@@ -3,8 +3,22 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // The domain must be Active in this Cloudflare account, or the deploy fails
+  "routes": [{ "pattern": "test-site-v1.com", "custom_domain": true }],
   "preview_urls": false,
   // run_worker_first must stay true: it is what keeps files behind the password
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
-  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
+  // The database and the file store have no ids here on purpose: the first deploy creates them and later deploys keep them
+  "d1_databases": [{ "binding": "DB", "database_name": "licarno-preview-db" }],
+  "kv_namespaces": [{ "binding": "FILES" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    // "true" opens the site to everyone without the preview password. Staff still sign in to the panel.
+    "PUBLIC": "false",
+    "MAIL_FROM": "site@test-site-v1.com"
+  },
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LEAD_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+  ]
 }

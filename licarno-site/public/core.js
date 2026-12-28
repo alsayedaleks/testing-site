@@ -115,21 +115,11 @@ const seedPages = () => {
 const seedFiles = () => [['Рентген Vision U', 'visionu'], ['Монітор Q7', 'q7'], ['Компресор CM100', 'cm100'], ['Насос MS37', 'ms37'], ['Апарат SH200', 'sh200'], ['Операційна', 'b1'], ['Операційний стіл', 'b2'], ['Наркозний апарат', 'b3']].map(([n, f]) => ({ id: f, n, kind: 'img', src: `img/${f}.jpg` }));
 const seedBot = () => ({ v: 2, on: true, name: 'Помічник Licarno', hello: 'Вітаю! Я ШІ-помічник Licarno. Підберу обладнання під вашу спеціальність і завдання, порівняю характеристики або знайду документацію. Для якого відділення шукаєте?',
   asks: 'Операційна: що потрібно для анестезії?\nРеанімація: порівняйте монітори пацієнта\nПортативний УЗД для огляду біля ліжка\nЯкий апарат ШВЛ підійде для транспортування?', notes: '' });
-const fresh = () => ({ v: 3, bot: seedBot(), cats: seedCats(), products: seedProducts(), pages: seedPages(), draft: null, log: [], files: seedFiles(), me: 'boss', queue: [],
-  staff: [{ id: 'boss', name: 'Керівник (приклад)', pub: true, boss: true }, { id: 'mgr', name: 'Менеджер (приклад)', pub: true }, { id: 'asst', name: 'Помічник (приклад)', pub: false }],
-  reqs: [{ id: 'r1', client: 'Лікарня (приклад)', phone: '+380 00 000 00 01', file: 'Сервісна документація, Q7', mode: 'approve', st: 'wait', at: Date.now() - 5400000 }],
-  leads: [{ id: 'l1', kind: 'price', client: 'Приватна клініка (приклад)', phone: '+380 00 000 00 02', text: 'Цікавить: Портативний апарат ШВЛ SH200', st: 'new', at: Date.now() - 16200000 }] });
+const fresh = () => ({ v: 3, bot: seedBot(), cats: seedCats(), products: seedProducts(), pages: seedPages(), draft: null, log: [], files: seedFiles(), me: null, queue: [], staff: [], reqs: [], leads: [], mail: null });
 
 /* ---------- storage ---------- */
-const KEY = 'licarno-site-v3';
-let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if (S?.v !== 3) S = fresh();
-S.bot ||= seedBot(); // copies saved before the assistant existed
-if (!S.bot.v) { // first texts of the assistant: replace them, but keep what staff wrote themselves
-  const n = seedBot(); if (S.bot.hello.startsWith('Вітаю! Я ШІ-помічник. Допоможу обрати')) S.bot.hello = n.hello; if (S.bot.asks.startsWith('Який монітор підійде для реанімації?')) S.bot.asks = n.asks; S.bot.v = 2; }
-let full = false, onFull = () => {};
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { if (!full) { full = true; onFull(); } } };
-const UPLOADS = {}; // PDF files that staff added in this visit; the browser store is too small for them
+let S = fresh(); // the server's content replaces this: see store.js
+const save = () => Store.touch();
 
 /* ---------- lookups ---------- */
 const catOf = n => S.cats.find(c => c.n === n), subs = c => S.cats.filter(x => x.parent === c.id), mains = () => S.cats.filter(c => !c.parent);
@@ -138,8 +128,8 @@ const live = () => S.products.filter(p => p.status === 'live'), prod = id => S.p
 const inCat = c => live().filter(d => d.cat === c.n || subs(c).some(x => x.n === d.cat));
 const pageById = id => S.pages.find(p => p.id === id), articles = () => S.pages.filter(p => p.kind === 'article' && p.live);
 const conf = () => (window.EDIT_HEADER || pageById('header').pub)[0], logo = () => conf().img || 'img/logo.png';
-const priced = d => !d.ask && /\d/.test(d.price), num = d => +String(d.price).replace(/\D/g, '');
-const fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + '\u00a0₴', money = d => priced(d) ? fmt(num(d)) : 'Ціна за запитом';
+const priced = d => !d.ask && /\d/.test(d.price), num = d => { const m = String(d.price).replace(/[^\d.,]/g, '').match(/^(.*?)(?:[.,](\d{1,2}))?$/); return +(m[1].replace(/\D/g, '') + '.' + (m[2] || 0)); }; // 125 000,50 is a hundred and twenty-five thousand, not twelve million
+const fmt = n => { const [a, b] = n.toFixed(2).split('.'); return a.replace(/\B(?=(\d{3})+$)/g, '\u00a0') + (b === '00' ? '' : ',' + b) + '\u00a0₴'; }, money = d => priced(d) ? fmt(num(d)) : 'Ціна за запитом';
 const linkTo = n => n === 'Каталог' ? 'catalog' : S.pages.find(p => p.name === n)?.id || 'catalog';
 const tel = n => `<a href="tel:${esc(n.replace(/[^\d+]/g, ''))}">${esc(n)}</a>`;
 
@@ -162,7 +152,7 @@ const order = (d, cls = 'main') => !priced(d) ? `<button class="btn ${cls}" data
 const cmpBtn = d => { const on = VIS.cmp.includes(d.id); return `<button class="txt" data-cmp="${d.id}" aria-pressed="${on}" aria-label="Порівняти: ${esc(d.name)}">${on ? 'У порівнянні ✓' : 'Порівняти'}</button>`; };
 const card = d => `<article class="card"><a class="pl" href="#item-${d.id}" tabindex="-1" aria-hidden="true">${pic(d)}</a><small>${esc(d.cat)}</small><h3><a href="#item-${d.id}">${esc(d.name)}</a></h3><p class="price">${money(d)}</p>${order(d)}<div class="foot"><a class="txt" href="#item-${d.id}" aria-label="Детальніше: ${esc(d.name)}">Детальніше</a>${cmpBtn(d)}</div></article>`;
 const leadForm = (o = {}) => { const F = VIS.F; return `<form class="lead" data-lead="${esc(o.kind || 'question')}"><div class="pair"><label>Ім’я або заклад<input name="name" id="lf-name" required autocomplete="name" value="${esc(F.name)}"></label><label>Телефон<input name="phone" id="lf-phone" type="tel" required autocomplete="tel" value="${esc(F.phone)}"></label></div>
-  ${o.short ? '' : `<label>Що вас цікавить<textarea name="text" id="lf-text" rows="3">${esc(F.text)}</textarea></label>`}<label class="chk"><input name="ok" id="lf-ok" type="checkbox" required ${F.ok ? 'checked' : ''}><span>Я згоден/на з <a href="#privacy">умовами оформлення</a> онлайн-заявки</span></label><button class="btn dark">${o.btn || 'Надіслати заявку'}</button></form>`; };
+  ${o.short ? '' : `<label>Що вас цікавить<textarea name="text" id="lf-text" rows="3">${esc(F.text)}</textarea></label>`}<label class="chk"><input name="ok" id="lf-ok" type="checkbox" required ${F.ok ? 'checked' : ''}><span>Я згоден/на з <a href="#privacy">умовами оформлення</a> онлайн-заявки</span></label><input name="web" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="lerr" role="alert"></p><button class="btn dark">${o.btn || 'Надіслати заявку'}</button></form>`; };
 const newsCard = p => { const h = p.pub.find(b => b.type === 'arthead') || {}; return `<a class="nw" href="#${p.id}"><img src="${esc(h.img || 'img/b1.jpg')}" alt=""><span>${esc(h.date)}</span><h3>${rich(h.title)}</h3><b>Читати далі</b></a>`; };
 const ITEMS = (b, ed, f) => b.items.map((x, i) => f(x, i, `items.${i}.`)).join('');
 const R = {
@@ -172,7 +162,7 @@ const R = {
   auto: b => `<div class="wrap"><div class="autobox"><b>${esc(b.note)}</b><p>Цей розділ заповнюється сам.</p></div></div>`,
   cats: (b, e) => `<div class="wrap">${T2(b, e)}<div class="tiles">${mains().map(c => `<a href="#cat-${c.id}">${catIcon(c)}<b>${esc(c.n)}</b><span>${esc(c.sub)}</span></a>`).join('')}</div></div>`,
   products: (b, e) => `<div class="wrap"><div class="hd">${T2(b, e)}<a class="txt" href="#catalog">Усе обладнання</a></div><div class="grid g4">${b.ids.map(prod).filter(d => d?.status === 'live').map(card).join('') || '<p>Оберіть товари для цього розділу.</p>'}</div></div>`,
-  form: (b, e) => `<div class="wrap split"><div>${T2(b, e)}${E(b, 'text', e, 'p')}<p>Або зателефонуйте у відділ продажу</p><div class="tels">${conf().sales.split(',').map(x => tel(x.trim())).join('')}</div></div><div class="fcard">${VIS.sent && !e ? `<div role="status"><h3>Дякуємо за заявку</h3><p>Наш фахівець зв’яжеться з вами.</p>${protoNote()}<button class="btn line" data-again>Нова заявка</button></div>` : leadForm()}</div></div>`,
+  form: (b, e) => `<div class="wrap split"><div>${T2(b, e)}${E(b, 'text', e, 'p')}<p>Або зателефонуйте у відділ продажу</p><div class="tels">${conf().sales.split(',').map(x => tel(x.trim())).join('')}</div></div><div class="fcard">${VIS.sent && !e ? `<div role="status"><h3>Дякуємо за заявку</h3><p>Наш фахівець зв’яжеться з вами.</p><button class="btn line" data-again>Нова заявка</button></div>` : leadForm()}</div></div>`,
   benefits: (b, e) => `<div class="wrap">${T2(b, e)}<div class="bens">${ITEMS(b, e, (x, i, k) => `<div>${E(b, k + 't', e, 'h3')}${E(b, k + 'd', e, 'p')}</div>`)}</div></div>`,
   brands: (b, e) => `<div class="wrap split"><div>${T2(b, e)}${E(b, 'text', e, 'p')}</div><div class="names">${ITEMS(b, e, (x, i, k) => E(b, k + 't', e, 'span'))}</div></div>`,
   news: (b, e) => `<div class="wrap">${T2(b, e)}<div class="grid">${articles().slice(0, +b.count || 99).map(newsCard).join('')}</div></div>`,
@@ -185,7 +175,6 @@ const R = {
   contact: (b, e) => { const c = conf(); return `<div class="wrap">${T2(b, e)}<div class="ccs"><div><h3>Відділ продажу</h3>${c.sales.split(',').map(x => tel(x.trim())).join('')}<a href="mailto:${esc(c.smail)}">${esc(c.smail)}</a></div><div><h3>Сервісна служба</h3>${tel(c.service)}<p>Консультації, діагностика, ремонт і післягарантійне обслуговування</p><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div><div><h3>Офіс</h3><p>${rich(c.addr)}</p><p>${rich(c.hours)}</p></div></div></div>`; },
   contacts: (b, e) => `<div class="wrap prose"><h2>Логотип і контакти на кожній сторінці</h2><div class="lg">${IM(b, 'img', e)}</div>${[['sales', 'Відділ продажу'], ['service', 'Сервісна служба'], ['smail', 'Пошта відділу продажу'], ['email', 'Загальна пошта'], ['addr', 'Адреса'], ['hours', 'Графік роботи']].map(([k, t]) => `<p>${t}: ${E(b, k, e)}</p>`).join('')}</div>`
 };
-const protoNote = () => '<p><span class="ph">Прототип: заявка з’явилася лише в адмін-панелі цього браузера</span></p>';
 const menu = w => S.pages.filter(p => p.menu === w && p.live && !p.sys && p.kind !== 'article');
 const hdr = (cur = '') => { const c = conf(), n = Object.values(VIS.cart).reduce((a, x) => a + x, 0), a = p => `<a href="#${p.id}" ${cur === p.id ? 'aria-current="page"' : ''}>${esc(p.name)}</a>`;
   return `<div class="top"><div class="wrap"><span>Відділ продажу ${tel(c.sales.split(',')[0].trim())}</span><span>Сервісна служба ${tel(c.service)}</span><a class="mail" href="mailto:${esc(c.smail)}">${esc(c.smail)}</a></div></div>

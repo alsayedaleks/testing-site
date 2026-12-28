@@ -22,7 +22,7 @@ window.Pdf = (() => {
         async pic(src, a, b, w, h) { const i = await load(src), k = Math.min(w / i.width, h / i.height); x.drawImage(i, a + (w - i.width * k) / 2, b + (h - i.height * k) / 2, i.width * k, i.height * k); } };
       p.rect(0, 0, W, H, '#fff');
       x.drawImage(mark, M, 60, 220, 220 * mark.height / mark.width);
-      p.text('+38 (044) 350 50 11', 800, 84, 24, { w: 600 }); p.text('sales@licarno.com.ua', 800, 118, 24);
+      p.text(conf().sales.split(',')[0].trim(), 800, 84, 24, { w: 600 }); p.text(conf().smail, 800, 118, 24);
       p.rect(0, 190, W, 8, '#ee7b30');
       await draws[n](p);
       p.rect(0, H - 100, W, 100, '#fbe3d2');

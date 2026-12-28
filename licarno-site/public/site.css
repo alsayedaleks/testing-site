@@ -118,3 +118,7 @@ container-type:inline-size;background:#fff;color:var(--ink);font:16px/1.55 Onest
 #strip div{display:flex;border:1.5px solid #262b2b;border-radius:20px;overflow:hidden;background:#fff}#strip a{padding:9px 18px;color:#1c2122;text-decoration:none;font-weight:600}#strip a[aria-current]{background:#262b2b;color:#fff}#strip a:focus-visible{outline:3px solid #2470c4;outline-offset:-3px}
 #strip i{font-style:normal;border:1.5px dashed #a8470b;border-radius:6px;padding:0 6px;background:#fff8f3}
 @media(max-width:600px){#strip span{font-size:13px;text-align:center}}
+
+/* A field only bots see, and form errors */
+.trap{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.site .lerr:empty{display:none}.site .lerr{color:#a1200d;font-weight:600}
