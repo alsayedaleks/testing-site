@@ -1,15 +1,14 @@
 {
-  "name": "licarno-preview",
-  "main": "worker.js",
+  "name": "testing-site",
+  "main": "licarno-site/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  // The domain must be Active in this Cloudflare account, or the deploy fails
-  "routes": [{ "pattern": "test-site-v1.com", "custom_domain": true }],
+  // The domain is connected in the dashboard (Settings > Domains & Routes), so a pending domain cannot stop a deploy
   "preview_urls": false,
   // run_worker_first must stay true: it is what keeps files behind the password
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "./licarno-site/public", "binding": "ASSETS", "run_worker_first": true },
   // The database and the file store have no ids here on purpose: the first deploy creates them and later deploys keep them
-  "d1_databases": [{ "binding": "DB", "database_name": "licarno-preview-db" }],
+  "d1_databases": [{ "binding": "DB" }],
   "kv_namespaces": [{ "binding": "FILES" }],
   "send_email": [{ "name": "EMAIL" }],
   "vars": {

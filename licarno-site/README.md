@@ -4,12 +4,12 @@ Runs on Cloudflare Workers, free plan. Content is kept in a D1 database, photos 
 
 ## First start
 
-1. **Connect the repository.** In Cloudflare: Workers & Pages > `licarno-preview` > Settings > Builds > Connect. Root directory `licarno-site`, no build command, deploy command `npx wrangler deploy`. The Worker name must be exactly `licarno-preview`. The first deploy creates the database and the file store by itself.
-2. **Domain.** `test-site-v1.com` is set under `routes` in wrangler.jsonc. It must be Active in the same Cloudflare account, or the deploy fails.
+1. **Connect the repository.** In Cloudflare: Workers & Pages > `testing-site` > Settings > Builds. No build command, deploy command `npx wrangler deploy`. Connect only one Worker to this repository, because each Worker gets its own content and accounts. The first deploy creates the database and the file store by itself.
+2. **Domain.** Once `test-site-v1.com` is Active in the same Cloudflare account, add it under `testing-site` > Settings > Domains & Routes. Until then the site opens on its `workers.dev` address.
 3. **Site password.** Settings > Variables and Secrets > Secret `SITE_PASSWORD`, 12 characters or more. Without it every address answers 503. Never commit it.
 4. **Manager account.** Do this right after the deploy: open `/#admin`, choose a name, login and password, and enter the site password. This form works only while there are no accounts. It also saves the starting content.
 5. **Staff.** Panel > Працівники > Додати працівника. Send the one-time link to that person; they choose their own password.
-6. **Emails about requests.** In Cloudflare, turn on Email Service for the domain and verify each address that should receive letters. Then enter the addresses in the panel under Заявки and press «Надіслати пробний лист». The sender is `MAIL_FROM` in wrangler.jsonc. Requests are saved in the panel even when email is not set up.
+6. **Emails about requests.** In Cloudflare, turn on Email Service for the domain and verify each address that should receive letters. Then enter the addresses in the panel under Заявки and press «Надіслати пробний лист». The sender is `MAIL_FROM` in `wrangler.jsonc` in the top folder. Requests are saved in the panel even when email is not set up.
 
 ## Later
 
@@ -20,4 +20,4 @@ Runs on Cloudflare Workers, free plan. Content is kept in a D1 database, photos 
 
 ## Run on your computer
 
-Put `SITE_PASSWORD=any-12-characters` in `.dev.vars`, then `npx wrangler dev`. Local data is separate from the live site.
+In the top folder, put `SITE_PASSWORD=any-12-characters` in `.dev.vars`, then run `npx wrangler dev`. Local data is separate from the live site.
